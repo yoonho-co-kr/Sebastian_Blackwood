@@ -6,7 +6,7 @@ import { messageTemplates } from "@/content/blackwood/messages";
 import { operatorUi, type OperatorLang } from "@/lib/operator-i18n";
 
 type State = {
-  game: { id: string; join_code: string; status: string; player_count: number; characters_enabled: boolean; auto_mode: "manual" | "standard" | "demo"; auto_started_at: string | null; auto_elapsed_seconds: number };
+  game: { id: string; join_code: string; status: string; player_count: number; scenario_mode: 5 | 6 | 7; characters_enabled: boolean; auto_mode: "manual" | "standard" | "demo"; auto_started_at: string | null; auto_elapsed_seconds: number };
   players: { id: string; display_name: string; language: string; connected: boolean }[];
   assignments: { player_id: string; character_id: string }[];
   releases: { evidence_id: string }[];
@@ -25,6 +25,7 @@ export function OperatorApp() {
   const [gameId, setGameId] = useState("");
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState("");
+  const [newMode, setNewMode] = useState<5 | 6 | 7>(5);
   const t = operatorUi[lang];
 
   useEffect(() => {
@@ -93,7 +94,7 @@ export function OperatorApp() {
   if (!state?.game) return (
     <main className="max-w-4xl mx-auto p-6">
       <header className="border-b rule py-8 flex justify-between gap-4"><div><p className="eyebrow">{t.desk}</p><h1 className="serif text-5xl">{t.newGame}</h1></div>{languagePicker}</header>
-      <div className="paper p-6 mt-8 flex flex-col sm:flex-row gap-3"><button className="btn flex-1" onClick={() => act("create", { playerCount: 6 })}>{t.create6}</button><button className="btn btn-ghost flex-1" onClick={() => act("create", { playerCount: 7 })}>{t.create7}</button></div>
+      <div className="paper p-6 mt-8"><p className="eyebrow">{t.playerCount}</p><div className="grid grid-cols-3 gap-3 mt-3">{([5, 6, 7] as const).map((mode) => <button key={mode} className={`btn ${newMode === mode ? "" : "btn-ghost"}`} onClick={() => setNewMode(mode)}>{mode}</button>)}</div><div className="border-y rule py-5 my-5"><p className="text-sm font-bold mb-2">{t.activeCast}</p><p className="leading-7">{({ 5: ["Charlotte", "Adrian", "Evelyn", "Helena", "Lucien"], 6: ["Charlotte", "Adrian", "Evelyn", "Julian", "Helena", "Lucien"], 7: ["Charlotte", "Adrian", "Evelyn", "Julian", "Helena", "Lucien", "Mara"] } as const)[newMode].join(" · ")}</p></div><p className="text-sm text-[var(--muted)] mb-5">{t.storyAdapts}</p><button className="btn w-full" onClick={() => act("create", { playerCount: newMode })}>{t.createGame}</button></div>
     </main>
   );
 

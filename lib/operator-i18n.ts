@@ -3,7 +3,7 @@ export type OperatorLang = "ko" | "en" | "me";
 export const operatorUi = {
   ko: {
     desk: "블랙우드 운영 데스크", newGame: "새 모임", operatorAccess: "운영자 접속", pin: "운영자 PIN", unlock: "잠금 해제",
-    create6: "6인 게임 만들기", create7: "7인 게임 만들기", status: "게임 상태", players: "플레이어", evidence: "증거",
+    create6: "6인 게임 만들기", create7: "7인 게임 만들기", playerCount:"플레이어 수",activeCast:"활성 등장인물",storyAdapts:"스토리와 증거가 선택한 인원수에 맞게 자동으로 변경됩니다.",createGame:"게임 만들기", status: "게임 상태", players: "플레이어", evidence: "증거",
     messages: "익명 메시지", joinCode: "참여 코드", auto: "자동 진행", manual: "수동 진행", standard: "표준 · 110분",
     demo: "데모 · 빠른 진행", running: "진행 중", paused: "일시정지", choose: "자동 타임라인을 선택하거나 수동으로 진행하세요.",
     startAuto: "반자동 시작", quickDemo: "빠른 데모", pause: "일시정지", resume: "계속", next: "다음 즉시 공개", manualReturn: "수동으로 전환",
@@ -14,7 +14,7 @@ export const operatorUi = {
   },
   en: {
     desk: "Blackwood control desk", newGame: "New gathering", operatorAccess: "Operator access", pin: "Operator PIN", unlock: "Unlock",
-    create6: "Create 6-player game", create7: "Create 7-player game", status: "Game status", players: "Players", evidence: "Evidence",
+    create6: "Create 6-player game", create7: "Create 7-player game", playerCount:"Player count",activeCast:"Active cast",storyAdapts:"Story evidence will automatically adapt to this player count.",createGame:"Create game", status: "Game status", players: "Players", evidence: "Evidence",
     messages: "Anonymous messages", joinCode: "Join code", auto: "Auto director", manual: "Manual control", standard: "Standard · 110 minutes",
     demo: "Demo · rapid sequence", running: "Running", paused: "Paused", choose: "Choose a guided timeline or keep manual control.",
     startAuto: "Start semi-auto", quickDemo: "Quick demo", pause: "Pause", resume: "Resume", next: "Release next now", manualReturn: "Return to manual",
@@ -25,7 +25,7 @@ export const operatorUi = {
   },
   me: {
     desk: "Kontrolni sto Blackwood", newGame: "Novo okupljanje", operatorAccess: "Pristup operatera", pin: "PIN operatera", unlock: "Otključaj",
-    create6: "Kreiraj igru za 6", create7: "Kreiraj igru za 7", status: "Status igre", players: "Igrači", evidence: "Dokazi",
+    create6: "Kreiraj igru za 6", create7: "Kreiraj igru za 7", playerCount:"Broj igrača",activeCast:"Aktivni likovi",storyAdapts:"Priča i dokazi automatski se prilagođavaju izabranom broju igrača.",createGame:"Kreiraj igru", status: "Status igre", players: "Igrači", evidence: "Dokazi",
     messages: "Anonimne poruke", joinCode: "Kod za pristup", auto: "Automatsko vođenje", manual: "Ručno upravljanje", standard: "Standardno · 110 minuta",
     demo: "Demo · ubrzano", running: "U toku", paused: "Pauzirano", choose: "Izaberite vođenu vremensku liniju ili ručno upravljanje.",
     startAuto: "Pokreni poluautomatski", quickDemo: "Brzi demo", pause: "Pauziraj", resume: "Nastavi", next: "Objavi sljedeće", manualReturn: "Vrati ručno",

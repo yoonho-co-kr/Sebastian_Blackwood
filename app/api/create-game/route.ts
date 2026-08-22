@@ -7,7 +7,7 @@ const makeCode = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ
 
 export async function POST(request: Request) {
   try {
-    const { name, language } = await request.json();
+    const { name, language, playerCount } = await request.json();
     const displayName = String(name || "").trim().slice(0, 40);
     if (!displayName) return NextResponse.json({ error: "Enter your name." }, { status: 400 });
     const db = admin();
@@ -17,7 +17,8 @@ export async function POST(request: Request) {
       if (!data) break;
       joinCode = makeCode();
     }
-    const { data: game, error: gameError } = await db.from("games").insert({ join_code: joinCode, status: "lobby", player_count: 7 }).select("id,join_code").single();
+    const scenarioMode = playerCount === 5 || playerCount === 7 ? playerCount : 6;
+    const { data: game, error: gameError } = await db.from("games").insert({ join_code: joinCode, status: "lobby", player_count: scenarioMode, scenario_mode: scenarioMode }).select("id,join_code").single();
     if (gameError) throw gameError;
     const token = randomUUID();
     const { data: player, error: playerError } = await db.from("players").insert({ game_id: game.id, display_name: displayName, session_token: token, language: language === "me" ? "me" : "en", connected: true, is_host: true }).select("id").single();

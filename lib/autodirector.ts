@@ -1,4 +1,5 @@
-import { autoTimeline, type TimelineEvent } from "@/content/blackwood/timeline";
+import { asMode, scenarioTimeline } from "@/content/blackwood/scenario";
+import type { TimelineEvent } from "@/content/blackwood/timeline";
 import { admin } from "@/lib/supabase/admin";
 
 type AutoGame = {
@@ -7,6 +8,7 @@ type AutoGame = {
   auto_started_at: string | null;
   auto_elapsed_seconds: number;
   player_count: number;
+  scenario_mode?: number;
 };
 
 const dueAt = (event: TimelineEvent, mode: AutoGame["auto_mode"]) =>
@@ -18,7 +20,7 @@ async function consentCounts(gameId: string, eventKey: string) {
   const db = admin();
   const [{ count: votes }, { count: total }] = await Promise.all([
     db.from("game_events").select("id", { count: "exact", head: true }).eq("game_id", gameId).like("event_type", `consent:${eventKey}:%`),
-    db.from("players").select("id", { count: "exact", head: true }).eq("game_id", gameId),
+    db.from("players").select("id", { count: "exact", head: true }).eq("game_id", gameId).eq("connected", true),
   ]);
   return { votes: votes || 0, total: total || 0 };
 }
@@ -32,9 +34,7 @@ async function execute(gameId: string, event: TimelineEvent) {
       const { data: assignment, error: assignmentError } = await db.from("character_assignments").select("player_id").eq("game_id", gameId).eq("character_id", event.targetSlug).maybeSingle();
       if (assignmentError) throw new Error(assignmentError.message);
       if (!assignment) {
-        const { data: game } = await db.from("games").select("player_count").eq("id", gameId).single();
-        if (game?.player_count === 7) throw new Error(`No player is assigned to ${event.targetSlug}.`);
-        return;
+        throw new Error(`No player is assigned to ${event.targetSlug}.`);
       }
       targetPlayerId = assignment.player_id;
     }
@@ -49,12 +49,12 @@ async function execute(gameId: string, event: TimelineEvent) {
 
 export async function advanceAuto(gameId: string, forceNext = false) {
   const db = admin();
-  const { data: game } = await db.from("games").select("id,auto_mode,auto_started_at,auto_elapsed_seconds,player_count").eq("id", gameId).single<AutoGame>();
+  const { data: game } = await db.from("games").select("id,auto_mode,auto_started_at,auto_elapsed_seconds,player_count,scenario_mode").eq("id", gameId).single<AutoGame>();
   if (!game || game.auto_mode === "manual") return;
   const { data: markers } = await db.from("game_events").select("event_type").eq("game_id", gameId).like("event_type", "auto:%");
   const completed = new Set((markers || []).map((x) => x.event_type.slice(5)));
   const elapsed = game.auto_elapsed_seconds + (game.auto_started_at ? Math.max(0, (Date.now() - new Date(game.auto_started_at).getTime()) / 1000) : 0);
-  const pending = autoTimeline.filter((event) => !completed.has(event.key) && !(game.player_count === 6 && event.kind === "evidence" && event.targetSlug));
+  const pending = scenarioTimeline(asMode(game.scenario_mode ?? game.player_count)).filter((event) => !completed.has(event.key));
   const due: TimelineEvent[] = [];
   if (forceNext) due.push(...pending.slice(0, 1));
   else for (const event of pending) {
@@ -81,11 +81,11 @@ export async function advanceAuto(gameId: string, forceNext = false) {
 
 export async function getAutoProgress(gameId: string) {
   const db = admin();
-  const { data: game } = await db.from("games").select("id,auto_mode,auto_started_at,auto_elapsed_seconds,player_count").eq("id", gameId).single<AutoGame>();
+  const { data: game } = await db.from("games").select("id,auto_mode,auto_started_at,auto_elapsed_seconds,player_count,scenario_mode").eq("id", gameId).single<AutoGame>();
   if (!game || game.auto_mode === "manual") return null;
   const { data: markers } = await db.from("game_events").select("event_type").eq("game_id", gameId).like("event_type", "auto:%");
   const completed = new Set((markers || []).map((item) => item.event_type.slice(5)));
-  const next = autoTimeline.find((event) => !completed.has(event.key) && !(game.player_count === 6 && event.kind === "evidence" && event.targetSlug));
+  const next = scenarioTimeline(asMode(game.scenario_mode ?? game.player_count)).find((event) => !completed.has(event.key));
   if (!next) return { complete: true, paused: !game.auto_started_at, remainingSeconds: 0, nextKind: null, nextKey: null };
   const elapsed = game.auto_elapsed_seconds + (game.auto_started_at ? Math.max(0, (Date.now() - new Date(game.auto_started_at).getTime()) / 1000) : 0);
   const consent = canConsent(next) ? await consentCounts(gameId, next.key) : { votes: 0, total: 0 };
