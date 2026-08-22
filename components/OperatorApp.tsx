@@ -1,5 +1,125 @@
-"use client";import { useCallback,useEffect,useState } from "react";import { messageTemplates } from "@/content/blackwood/messages";
-type State={game:{id:string;join_code:string;status:string;player_count:number;characters_enabled:boolean;auto_mode:"manual"|"standard"|"demo";auto_started_at:string|null;auto_elapsed_seconds:number};players:{id:string;display_name:string;language:string;connected:boolean}[];assignments:{player_id:string;character_id:string}[];releases:{evidence_id:string}[];catalog:{id:string;code:string;type:string;title:{en:string;me:string}}[];characters:{id:string;name:{en:string};role:{en:string};optional?:boolean}[];accusations:unknown[]};
-export function OperatorApp(){const [auth,setAuth]=useState(false),[pin,setPin]=useState(""),[gameId,setGameId]=useState(""),[state,setState]=useState<State|null>(null),[error,setError]=useState("");const load=useCallback(async(id=gameId)=>{const r=await fetch(`/api/operator${id?`?game=${id}`:""}`,{cache:"no-store"});if(r.ok){const d=await r.json();setAuth(true);if(d.game)setState(d)}},[gameId]);useEffect(()=>{load();if(!gameId)return;const x=setInterval(()=>load(gameId),4000);return()=>clearInterval(x)},[gameId,load]);async function login(e:React.FormEvent){e.preventDefault();const r=await fetch("/api/operator/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({pin})});if(r.ok)setAuth(true);else setError("Invalid operator PIN.")}async function act(action:string,extra:Record<string,unknown>={}){setError("");const r=await fetch("/api/operator",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,gameId,...extra})});const d=await r.json();if(!r.ok)return setError(d.error);if(d.game){setGameId(d.game.id);setState({...d,players:[],assignments:[],releases:[],catalog:[],characters:[],accusations:[]} as State);setTimeout(()=>load(d.game.id),100)}else load()}if(!auth)return <main className="min-h-dvh grid place-items-center p-5"><form onSubmit={login} className="paper w-full max-w-sm p-8"><p className="eyebrow">Restricted desk</p><h1 className="serif text-4xl mt-2 mb-7">Operator access</h1><label>Operator PIN</label><input type="password" value={pin} onChange={e=>setPin(e.target.value)} className="mt-2"/><button className="btn w-full mt-5">Unlock</button>{error&&<p className="text-red-800 mt-4">{error}</p>}</form></main>;if(!state?.game)return <main className="max-w-4xl mx-auto p-6"><header className="border-b rule py-8"><p className="eyebrow">Blackwood control desk</p><h1 className="serif text-5xl">New gathering</h1></header><div className="paper p-6 mt-8 flex flex-col sm:flex-row gap-3"><button className="btn flex-1" onClick={()=>act("create",{playerCount:6})}>Create 6-player game</button><button className="btn btn-ghost flex-1" onClick={()=>act("create",{playerCount:7})}>Create 7-player game</button></div></main>;const s=state,assigned=(pid:string)=>s.assignments.find(a=>a.player_id===pid)?.character_id||"";return <main className="max-w-6xl mx-auto p-5 pb-16"><header className="flex flex-wrap justify-between gap-4 border-b rule py-6"><div><p className="eyebrow">Operator · {s.game.status.replaceAll("_"," ")}</p><h1 className="serif text-4xl">The Blackwood Affair</h1></div><div className="text-center bg-[#171714] text-white px-6 py-3"><p className="text-[10px] tracking-widest">JOIN CODE</p><p className="text-2xl tracking-[.25em] font-bold">{s.game.join_code}</p></div></header>{error&&<p className="bg-red-100 text-red-900 p-3 mt-5">{error}</p>}<div className="grid lg:grid-cols-2 gap-6 mt-6"><Panel title="Game status"><div className="border border-[#c7bda8] p-4 mb-5"><p className="eyebrow">Auto director</p><p className="serif text-2xl mt-1">{s.game.auto_mode==="manual"?"Manual control":s.game.auto_mode==="demo"?"Demo · rapid sequence":"Standard · 110 minutes"}</p><p className="text-sm text-[var(--muted)] mt-1">{s.game.auto_mode!=="manual"?(s.game.auto_started_at?"Running":"Paused"):"Choose a guided timeline or keep manual control."}</p><div className="flex flex-wrap gap-2 mt-4">{s.game.auto_mode==="manual"?<><button className="btn" onClick={()=>confirm("Start the 110-minute guided sequence?")&&act("auto_start",{mode:"standard"})}>Start semi-auto</button><button className="btn btn-ghost" onClick={()=>confirm("Start a 53-second demo sequence?")&&act("auto_start",{mode:"demo"})}>Quick demo</button></>:<><button className="btn" onClick={()=>act(s.game.auto_started_at?"auto_pause":"auto_resume")}>{s.game.auto_started_at?"Pause":"Resume"}</button><button className="btn btn-ghost" onClick={()=>act("auto_next")}>Release next now</button><button className="btn btn-ghost" onClick={()=>act("auto_stop")}>Return to manual</button></>}</div></div><div className="flex flex-wrap gap-2"><button className="btn" onClick={()=>act("status",{status:"active"})}>Begin incident</button><button className="btn btn-ghost" onClick={()=>act("characters",{enabled:!s.game.characters_enabled})}>{s.game.characters_enabled?"Lock":"Enable"} dossiers</button><button className="btn btn-ghost" onClick={()=>act("status",{status:"final_accusation"})}>Open final accusations</button><button className="btn" onClick={()=>confirm("Reveal the complete solution to every player?")&&act("solution")}>Reveal the truth</button></div><p className="text-sm mt-4 text-[var(--muted)]">{s.accusations.length} accusation(s) sealed.</p></Panel><Panel title={`Players · ${s.players.length}/${s.game.player_count}`}><button className="btn btn-ghost mb-4" onClick={()=>act("randomize",{playerCount:s.game.player_count})}>Random assignment</button><div className="space-y-3">{s.players.map(p=><div key={p.id} className="border-t rule pt-3 grid grid-cols-[1fr_1.4fr] gap-3"><div><b>{p.display_name}</b><p className="text-xs text-[var(--muted)]">{p.connected?"Connected":"Offline"} · {p.language.toUpperCase()}</p></div><select value={assigned(p.id)} onChange={e=>act("assign",{playerId:p.id,characterId:e.target.value})}><option value="">Unassigned</option>{s.characters.filter(c=>!c.optional||s.game.player_count===7).map(c=><option key={c.id} value={c.id}>{c.name.en}</option>)}</select></div>)}</div></Panel><Panel title="Evidence"><div className="space-y-3">{s.catalog.map(e=>{const live=s.releases.some(r=>r.evidence_id===e.id);return <div key={e.id} className="border-t rule pt-3 flex justify-between gap-4 items-center"><div><p className="eyebrow">{e.code} · {e.type}</p><b>{e.title.en}</b></div><button className={`btn ${live?"btn-ghost":""}`} onClick={()=>act(live?"retract":"reveal",{evidenceId:e.id})}>{live?"Retract":"Reveal to all"}</button></div>})}</div></Panel><Panel title="Anonymous messages"><MessageComposer players={s.players} send={x=>act("message",x)}/></Panel></div></main>}
-function Panel({title,children}:{title:string;children:React.ReactNode}){return <section className="paper p-6"><h2 className="serif text-3xl mb-5">{title}</h2>{children}</section>}
-function MessageComposer({players,send}:{players:State["players"];send:(x:Record<string,unknown>)=>void}){const [en,setEn]=useState(messageTemplates[0].en),[me,setMe]=useState(messageTemplates[0].me),[target,setTarget]=useState("");return <div className="space-y-4"><div><label>Saved template</label><select className="mt-2" onChange={e=>{const x=messageTemplates[Number(e.target.value)];setEn(x.en);setMe(x.me)}}>{messageTemplates.map((x,i)=><option key={i} value={i}>{x.en}</option>)}</select></div><div><label>English</label><textarea value={en} onChange={e=>setEn(e.target.value)} className="mt-2"/></div><div><label>Crnogorski</label><textarea value={me} onChange={e=>setMe(e.target.value)} className="mt-2"/></div><div><label>Audience</label><select value={target} onChange={e=>setTarget(e.target.value)} className="mt-2"><option value="">Everyone</option>{players.map(p=><option value={p.id} key={p.id}>{p.display_name}</option>)}</select></div><button className="btn w-full" onClick={()=>send({bodyEn:en,bodyMe:me,targetPlayerId:target||null})}>Send unknown message</button></div>}
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { ArchivePhoto } from "@/components/ArchivePhoto";
+import { messageTemplates } from "@/content/blackwood/messages";
+import { operatorUi, type OperatorLang } from "@/lib/operator-i18n";
+
+type State = {
+  game: { id: string; join_code: string; status: string; player_count: number; characters_enabled: boolean; auto_mode: "manual" | "standard" | "demo"; auto_started_at: string | null; auto_elapsed_seconds: number };
+  players: { id: string; display_name: string; language: string; connected: boolean }[];
+  assignments: { player_id: string; character_id: string }[];
+  releases: { evidence_id: string }[];
+  catalog: { id: string; code: string; type: string; order: number; title: { en: string; me: string } }[];
+  characters: { id: string; name: { en: string; me: string }; role: { en: string; me: string }; optional?: boolean }[];
+  accusations: unknown[];
+};
+
+const portraitIndex: Record<string, number> = { charlotte: 0, adrian: 1, evelyn: 2, julian: 3, helena: 4, lucien: 5, mara: 6 };
+
+export function OperatorApp() {
+  const [lang, setLang] = useState<OperatorLang>("ko");
+  const [auth, setAuth] = useState(false);
+  const [pin, setPin] = useState("");
+  const [gameId, setGameId] = useState("");
+  const [state, setState] = useState<State | null>(null);
+  const [error, setError] = useState("");
+  const t = operatorUi[lang];
+
+  useEffect(() => {
+    const saved = localStorage.getItem("blackwood_operator_lang") as OperatorLang | null;
+    if (saved && saved in operatorUi) setLang(saved);
+  }, []);
+
+  const chooseLang = (value: OperatorLang) => {
+    setLang(value);
+    localStorage.setItem("blackwood_operator_lang", value);
+  };
+
+  const load = useCallback(async (id = gameId) => {
+    const response = await fetch(`/api/operator${id ? `?game=${id}` : ""}`, { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      setAuth(true);
+      if (data.game) setState(data);
+    }
+  }, [gameId]);
+
+  useEffect(() => {
+    load();
+    if (!gameId) return;
+    const timer = setInterval(() => load(gameId), 4000);
+    return () => clearInterval(timer);
+  }, [gameId, load]);
+
+  async function login(event: React.FormEvent) {
+    event.preventDefault();
+    const response = await fetch("/api/operator/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pin }) });
+    if (response.ok) setAuth(true);
+    else setError("Invalid operator PIN.");
+  }
+
+  async function act(action: string, extra: Record<string, unknown> = {}) {
+    setError("");
+    const response = await fetch("/api/operator", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, gameId, ...extra }) });
+    const data = await response.json();
+    if (!response.ok) return setError(data.error);
+    if (data.game) {
+      setGameId(data.game.id);
+      setState({ ...data, players: [], assignments: [], releases: [], catalog: [], characters: [], accusations: [] } as State);
+      setTimeout(() => load(data.game.id), 100);
+    } else load();
+  }
+
+  const languagePicker = <OperatorLanguage value={lang} onChange={chooseLang} />;
+
+  if (!auth) return (
+    <main className="min-h-dvh grid place-items-center p-5">
+      <form onSubmit={login} className="paper w-full max-w-sm p-8">
+        <div className="flex justify-end mb-6">{languagePicker}</div>
+        <p className="eyebrow">{t.desk}</p><h1 className="serif text-4xl mt-2 mb-7">{t.operatorAccess}</h1>
+        <label>{t.pin}</label><input type="password" value={pin} onChange={(e) => setPin(e.target.value)} className="mt-2" />
+        <button className="btn w-full mt-5">{t.unlock}</button>{error && <p className="text-red-800 mt-4">{error}</p>}
+      </form>
+    </main>
+  );
+
+  if (!state?.game) return (
+    <main className="max-w-4xl mx-auto p-6">
+      <header className="border-b rule py-8 flex justify-between gap-4"><div><p className="eyebrow">{t.desk}</p><h1 className="serif text-5xl">{t.newGame}</h1></div>{languagePicker}</header>
+      <div className="paper p-6 mt-8 flex flex-col sm:flex-row gap-3"><button className="btn flex-1" onClick={() => act("create", { playerCount: 6 })}>{t.create6}</button><button className="btn btn-ghost flex-1" onClick={() => act("create", { playerCount: 7 })}>{t.create7}</button></div>
+    </main>
+  );
+
+  const s = state;
+  const assigned = (playerId: string) => s.assignments.find((item) => item.player_id === playerId)?.character_id || "";
+  return (
+    <main className="max-w-6xl mx-auto p-5 pb-16">
+      <header className="flex flex-wrap justify-between gap-4 border-b rule py-6"><div><p className="eyebrow">{t.desk} · {s.game.status.replaceAll("_", " ")}</p><h1 className="serif text-4xl">The Blackwood Affair</h1></div><div className="flex gap-3 items-center">{languagePicker}<div className="text-center bg-[#171714] text-white px-6 py-3"><p className="text-[10px] tracking-widest">{t.joinCode}</p><p className="text-2xl tracking-[.25em] font-bold">{s.game.join_code}</p></div></div></header>
+      {error && <p className="bg-red-100 text-red-900 p-3 mt-5">{error}</p>}
+      <div className="grid lg:grid-cols-2 gap-6 mt-6">
+        <Panel title={t.status}>
+          <div className="border border-[#c7bda8] p-4 mb-5"><p className="eyebrow">{t.auto}</p><p className="serif text-2xl mt-1">{s.game.auto_mode === "manual" ? t.manual : s.game.auto_mode === "demo" ? t.demo : t.standard}</p><p className="text-sm text-[var(--muted)] mt-1">{s.game.auto_mode !== "manual" ? (s.game.auto_started_at ? t.running : t.paused) : t.choose}</p><div className="flex flex-wrap gap-2 mt-4">{s.game.auto_mode === "manual" ? <><button className="btn" onClick={() => confirm("Start the guided sequence?") && act("auto_start", { mode: "standard" })}>{t.startAuto}</button><button className="btn btn-ghost" onClick={() => confirm("Start the rapid demo?") && act("auto_start", { mode: "demo" })}>{t.quickDemo}</button></> : <><button className="btn" onClick={() => act(s.game.auto_started_at ? "auto_pause" : "auto_resume")}>{s.game.auto_started_at ? t.pause : t.resume}</button><button className="btn btn-ghost" onClick={() => act("auto_next")}>{t.next}</button><button className="btn btn-ghost" onClick={() => act("auto_stop")}>{t.manualReturn}</button></>}</div></div>
+          <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => act("status", { status: "active" })}>{t.begin}</button><button className="btn btn-ghost" onClick={() => act("characters", { enabled: !s.game.characters_enabled })}>{s.game.characters_enabled ? t.lock : t.enable}</button><button className="btn btn-ghost" onClick={() => act("status", { status: "final_accusation" })}>{t.accusations}</button><button className="btn" onClick={() => confirm("Reveal the complete solution to every player?") && act("solution")}>{t.truth}</button></div><p className="text-sm mt-4 text-[var(--muted)]">{s.accusations.length} {t.sealed}</p>
+        </Panel>
+        <Panel title={`${t.players} · ${s.players.length}/${s.game.player_count}`}>
+          <button className="btn btn-ghost mb-4" onClick={() => act("randomize", { playerCount: s.game.player_count })}>{t.random}</button>
+          <div className="space-y-3">{s.players.map((player) => { const characterId = assigned(player.id); return <div key={player.id} className="border-t rule pt-3 grid grid-cols-[52px_1fr_1.4fr] gap-3 items-center"><ArchivePhoto kind="character" index={portraitIndex[characterId] ?? 7} label={characterId || t.unassigned} className="w-[52px] aspect-[3/4]" /><div><b>{player.display_name}</b><p className="text-xs text-[var(--muted)]">{player.connected ? t.connected : t.offline} · {player.language.toUpperCase()}</p></div><select value={characterId} onChange={(e) => act("assign", { playerId: player.id, characterId: e.target.value })}><option value="">{t.unassigned}</option>{s.characters.filter((character) => !character.optional || s.game.player_count === 7).map((character) => <option key={character.id} value={character.id}>{character.name[lang === "me" ? "me" : "en"]}</option>)}</select></div> })}</div>
+        </Panel>
+        <Panel title={t.evidence}><div className="space-y-3">{s.catalog.map((item) => { const live = s.releases.some((release) => release.evidence_id === item.id); return <div key={item.id} className="border-t rule pt-3 grid grid-cols-[72px_1fr_auto] gap-3 items-center"><ArchivePhoto kind="evidence" index={item.order} label={item.title[lang === "me" ? "me" : "en"]} className="w-[72px] aspect-square" /><div><p className="eyebrow">{item.code} · {item.type}</p><b>{item.title[lang === "me" ? "me" : "en"]}</b></div><button className={`btn ${live ? "btn-ghost" : ""}`} onClick={() => act(live ? "retract" : "reveal", { evidenceId: item.id })}>{live ? t.retract : t.reveal}</button></div> })}</div></Panel>
+        <Panel title={t.messages}><MessageComposer players={s.players} send={(payload) => act("message", payload)} t={t} /></Panel>
+      </div>
+    </main>
+  );
+}
+
+function OperatorLanguage({ value, onChange }: { value: OperatorLang; onChange: (lang: OperatorLang) => void }) {
+  return <div className="flex border border-[#aaa18f] text-xs font-bold h-fit">{(["ko", "en", "me"] as const).map((lang) => <button key={lang} type="button" className={`px-3 py-2 ${value === lang ? "bg-[#171714] text-white" : ""}`} onClick={() => onChange(lang)}>{lang === "ko" ? "한" : lang === "en" ? "EN" : "CG"}</button>)}</div>;
+}
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) { return <section className="paper p-6"><h2 className="serif text-3xl mb-5">{title}</h2>{children}</section>; }
+
+function MessageComposer({ players, send, t }: { players: State["players"]; send: (payload: Record<string, unknown>) => void; t: typeof operatorUi[OperatorLang] }) {
+  const [en, setEn] = useState(messageTemplates[0].en); const [me, setMe] = useState(messageTemplates[0].me); const [target, setTarget] = useState("");
+  return <div className="space-y-4"><div><label>{t.template}</label><select className="mt-2" onChange={(event) => { const message = messageTemplates[Number(event.target.value)]; setEn(message.en); setMe(message.me); }}>{messageTemplates.map((message, index) => <option key={index} value={index}>{message.en}</option>)}</select></div><div><label>{t.english}</label><textarea value={en} onChange={(event) => setEn(event.target.value)} className="mt-2" /></div><div><label>{t.montenegrin}</label><textarea value={me} onChange={(event) => setMe(event.target.value)} className="mt-2" /></div><div><label>{t.audience}</label><select value={target} onChange={(event) => setTarget(event.target.value)} className="mt-2"><option value="">{t.everyone}</option>{players.map((player) => <option value={player.id} key={player.id}>{player.display_name}</option>)}</select></div><button className="btn w-full" onClick={() => send({ bodyEn: en, bodyMe: me, targetPlayerId: target || null })}>{t.send}</button></div>;
+}

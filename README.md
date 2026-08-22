@@ -32,6 +32,8 @@ The `/dev/game` helper is available only outside production. It links to both de
 
 The operator can keep full manual control, start a guided 110-minute sequence, or run the same core flow as a 53-second demo. Auto Director persists its clock in the `games` row, so browser refreshes do not reset it. The operator may pause, resume, release the next scheduled event immediately, or return to manual control at any time. Due events are materialized server-side whenever an operator or player refresh/poll occurs.
 
+The operator dashboard supports Korean, English, and Montenegrin. Archival portrait and evidence photography is stored as optimized project-local contact sheets and cropped per card, keeping the visual system consistent without loading a separate large file for every item.
+
 ## Security note
 
 Treat the service role key and operator PIN as secrets. Do not expose scenario-private content through public Supabase policies. If custom public Realtime policies are added later, scope them through Supabase Auth claims; the included five-second operator refresh remains a safe fallback.
