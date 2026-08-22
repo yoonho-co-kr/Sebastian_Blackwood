@@ -10,7 +10,7 @@ export const operatorUi = {
     begin: "사건 시작", enable: "인물 정보 공개", lock: "인물 정보 잠금", accusations: "최종 지목 열기", truth: "진실 공개",
     sealed: "개의 지목이 제출됨", random: "무작위 배정", unassigned: "미배정", connected: "접속", offline: "오프라인",
     retract: "회수", reveal: "전체 공개", sendPrivate: "개인 전달", template: "저장된 문구", english: "영어", montenegrin: "몬테네그로어",
-    audience: "수신 대상", everyone: "모두", send: "UNKNOWN 메시지 보내기",
+    audience: "수신 대상", everyone: "모두", send: "UNKNOWN 메시지 보내기", nextEvent: "다음 자동 이벤트", eventEvidence: "증거", eventMessage: "메시지", eventStatus: "상태 전환", complete: "자동 일정 완료",
   },
   en: {
     desk: "Blackwood control desk", newGame: "New gathering", operatorAccess: "Operator access", pin: "Operator PIN", unlock: "Unlock",
@@ -21,7 +21,7 @@ export const operatorUi = {
     begin: "Begin incident", enable: "Enable dossiers", lock: "Lock dossiers", accusations: "Open final accusations", truth: "Reveal the truth",
     sealed: "accusation(s) sealed", random: "Random assignment", unassigned: "Unassigned", connected: "Connected", offline: "Offline",
     retract: "Retract", reveal: "Reveal to all", sendPrivate: "Send privately", template: "Saved template", english: "English", montenegrin: "Montenegrin",
-    audience: "Audience", everyone: "Everyone", send: "Send UNKNOWN message",
+    audience: "Audience", everyone: "Everyone", send: "Send UNKNOWN message", nextEvent: "Next automatic event", eventEvidence: "Evidence", eventMessage: "Message", eventStatus: "Status change", complete: "Automatic schedule complete",
   },
   me: {
     desk: "Kontrolni sto Blackwood", newGame: "Novo okupljanje", operatorAccess: "Pristup operatera", pin: "PIN operatera", unlock: "Otključaj",
@@ -32,6 +32,6 @@ export const operatorUi = {
     begin: "Pokreni incident", enable: "Otvori dosijee", lock: "Zaključaj dosijee", accusations: "Otvori optužbe", truth: "Otkrij istinu",
     sealed: "optužbi je predato", random: "Nasumična dodjela", unassigned: "Nedodijeljeno", connected: "Povezan", offline: "Van mreže",
     retract: "Povuci", reveal: "Objavi svima", sendPrivate: "Pošalji privatno", template: "Sačuvani obrazac", english: "Engleski", montenegrin: "Crnogorski",
-    audience: "Primaoci", everyone: "Svi", send: "Pošalji UNKNOWN poruku",
+    audience: "Primaoci", everyone: "Svi", send: "Pošalji UNKNOWN poruku", nextEvent: "Sljedeći automatski događaj", eventEvidence: "Dokaz", eventMessage: "Poruka", eventStatus: "Promjena statusa", complete: "Automatski raspored je završen",
   },
 } as const;

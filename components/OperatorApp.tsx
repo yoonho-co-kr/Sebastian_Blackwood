@@ -13,6 +13,7 @@ type State = {
   catalog: { id: string; code: string; type: string; order: number; targetSlug?: string; title: { en: string; me: string } }[];
   characters: { id: string; name: { en: string; me: string }; role: { en: string; me: string }; optional?: boolean }[];
   accusations: unknown[];
+  autoProgress: { complete: boolean; paused: boolean; remainingSeconds: number; nextKind: "evidence" | "message" | "status" | null; nextKey: string | null } | null;
 };
 
 const portraitIndex: Record<string, number> = { charlotte: 0, adrian: 1, evelyn: 2, julian: 3, helena: 4, lucien: 5, mara: 6 };
@@ -99,7 +100,7 @@ export function OperatorApp() {
       {error && <p className="bg-red-100 text-red-900 p-3 mt-5">{error}</p>}
       <div className="grid lg:grid-cols-2 gap-6 mt-6">
         <Panel title={t.status}>
-          <div className="border border-[#c7bda8] p-4 mb-5"><p className="eyebrow">{t.auto}</p><p className="serif text-2xl mt-1">{s.game.auto_mode === "manual" ? t.manual : s.game.auto_mode === "demo" ? t.demo : t.standard}</p><p className="text-sm text-[var(--muted)] mt-1">{s.game.auto_mode !== "manual" ? (s.game.auto_started_at ? t.running : t.paused) : t.choose}</p><div className="flex flex-wrap gap-2 mt-4">{s.game.auto_mode === "manual" ? <><button className="btn" onClick={() => confirm("Start the guided sequence?") && act("auto_start", { mode: "standard" })}>{t.startAuto}</button><button className="btn btn-ghost" onClick={() => confirm("Start the rapid demo?") && act("auto_start", { mode: "demo" })}>{t.quickDemo}</button></> : <><button className="btn" onClick={() => act(s.game.auto_started_at ? "auto_pause" : "auto_resume")}>{s.game.auto_started_at ? t.pause : t.resume}</button><button className="btn btn-ghost" onClick={() => act("auto_next")}>{t.next}</button><button className="btn btn-ghost" onClick={() => act("auto_stop")}>{t.manualReturn}</button></>}</div></div>
+          <div className="border border-[#c7bda8] p-4 mb-5"><p className="eyebrow">{t.auto}</p><p className="serif text-2xl mt-1">{s.game.auto_mode === "manual" ? t.manual : s.game.auto_mode === "demo" ? t.demo : t.standard}</p><p className="text-sm text-[var(--muted)] mt-1">{s.game.auto_mode !== "manual" ? (s.game.auto_started_at ? t.running : t.paused) : t.choose}</p>{s.autoProgress && <AutoCountdown progress={s.autoProgress} running={!!s.game.auto_started_at} t={t} />}<div className="flex flex-wrap gap-2 mt-4">{s.game.auto_mode === "manual" ? <><button className="btn" onClick={() => confirm("Start the guided sequence?") && act("auto_start", { mode: "standard" })}>{t.startAuto}</button><button className="btn btn-ghost" onClick={() => confirm("Start the rapid demo?") && act("auto_start", { mode: "demo" })}>{t.quickDemo}</button></> : <><button className="btn" onClick={() => act(s.game.auto_started_at ? "auto_pause" : "auto_resume")}>{s.game.auto_started_at ? t.pause : t.resume}</button><button className="btn btn-ghost" onClick={() => act("auto_next")}>{t.next}</button><button className="btn btn-ghost" onClick={() => act("auto_stop")}>{t.manualReturn}</button></>}</div></div>
           <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => act("status", { status: "active" })}>{t.begin}</button><button className="btn btn-ghost" onClick={() => act("characters", { enabled: !s.game.characters_enabled })}>{s.game.characters_enabled ? t.lock : t.enable}</button><button className="btn btn-ghost" onClick={() => act("status", { status: "final_accusation" })}>{t.accusations}</button><button className="btn" onClick={() => confirm("Reveal the complete solution to every player?") && act("solution")}>{t.truth}</button></div><p className="text-sm mt-4 text-[var(--muted)]">{s.accusations.length} {t.sealed}</p>
         </Panel>
         <Panel title={`${t.players} · ${s.players.length}/${s.game.player_count}`}>
@@ -118,6 +119,16 @@ function OperatorLanguage({ value, onChange }: { value: OperatorLang; onChange: 
 }
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) { return <section className="paper p-6"><h2 className="serif text-3xl mb-5">{title}</h2>{children}</section>; }
+
+function AutoCountdown({ progress, running, t }: { progress: NonNullable<State["autoProgress"]>; running: boolean; t: typeof operatorUi[OperatorLang] }) {
+  const [remaining, setRemaining] = useState(progress.remainingSeconds);
+  useEffect(() => { setRemaining(progress.remainingSeconds); }, [progress.remainingSeconds, progress.nextKey]);
+  useEffect(() => { if (!running || progress.complete) return; const timer = setInterval(() => setRemaining((value) => Math.max(0, value - 1)), 1000); return () => clearInterval(timer); }, [running, progress.complete, progress.nextKey]);
+  if (progress.complete) return <p className="mt-4 border-y rule py-3 text-sm font-bold">{t.complete}</p>;
+  const label = progress.nextKind === "evidence" ? t.eventEvidence : progress.nextKind === "message" ? t.eventMessage : t.eventStatus;
+  const minutes = Math.floor(remaining / 60), seconds = remaining % 60;
+  return <div className="mt-4 border-y rule py-3 flex items-end justify-between gap-4"><div><p className="eyebrow">{t.nextEvent}</p><p className="font-bold mt-1">{label}</p></div><time className="font-mono text-2xl tabular-nums">{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}</time></div>;
+}
 
 function MessageComposer({ players, send, t }: { players: State["players"]; send: (payload: Record<string, unknown>) => void; t: typeof operatorUi[OperatorLang] }) {
   const [en, setEn] = useState(messageTemplates[0].en); const [me, setMe] = useState(messageTemplates[0].me); const [target, setTarget] = useState("");
