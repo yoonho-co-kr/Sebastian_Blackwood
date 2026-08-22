@@ -15,7 +15,18 @@ async function execute(gameId: string, event: TimelineEvent) {
   const db = admin();
   let error: { message: string } | null = null;
   if (event.kind === "evidence") {
-    ({ error } = await db.from("evidence_releases").insert({ game_id: gameId, evidence_id: event.evidenceId, audience_type: "all", target_player_id: null }));
+    let targetPlayerId: string | null = null;
+    if (event.targetSlug) {
+      const { data: assignment, error: assignmentError } = await db.from("character_assignments").select("player_id").eq("game_id", gameId).eq("character_id", event.targetSlug).maybeSingle();
+      if (assignmentError) throw new Error(assignmentError.message);
+      if (!assignment) {
+        const { data: game } = await db.from("games").select("player_count").eq("id", gameId).single();
+        if (game?.player_count === 7) throw new Error(`No player is assigned to ${event.targetSlug}.`);
+        return;
+      }
+      targetPlayerId = assignment.player_id;
+    }
+    ({ error } = await db.from("evidence_releases").insert({ game_id: gameId, evidence_id: event.evidenceId, audience_type: targetPlayerId ? "player" : "all", target_player_id: targetPlayerId }));
   } else if (event.kind === "message") {
     ({ error } = await db.from("messages").insert({ game_id: gameId, audience_type: "all", target_player_id: null, body_en: event.message.en, body_me: event.message.me }));
   } else {

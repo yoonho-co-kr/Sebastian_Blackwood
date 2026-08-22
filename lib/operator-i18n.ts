@@ -9,7 +9,7 @@ export const operatorUi = {
     startAuto: "반자동 시작", quickDemo: "빠른 데모", pause: "일시정지", resume: "계속", next: "다음 즉시 공개", manualReturn: "수동으로 전환",
     begin: "사건 시작", enable: "인물 정보 공개", lock: "인물 정보 잠금", accusations: "최종 지목 열기", truth: "진실 공개",
     sealed: "개의 지목이 제출됨", random: "무작위 배정", unassigned: "미배정", connected: "접속", offline: "오프라인",
-    retract: "회수", reveal: "전체 공개", template: "저장된 문구", english: "영어", montenegrin: "몬테네그로어",
+    retract: "회수", reveal: "전체 공개", sendPrivate: "개인 전달", template: "저장된 문구", english: "영어", montenegrin: "몬테네그로어",
     audience: "수신 대상", everyone: "모두", send: "UNKNOWN 메시지 보내기",
   },
   en: {
@@ -20,7 +20,7 @@ export const operatorUi = {
     startAuto: "Start semi-auto", quickDemo: "Quick demo", pause: "Pause", resume: "Resume", next: "Release next now", manualReturn: "Return to manual",
     begin: "Begin incident", enable: "Enable dossiers", lock: "Lock dossiers", accusations: "Open final accusations", truth: "Reveal the truth",
     sealed: "accusation(s) sealed", random: "Random assignment", unassigned: "Unassigned", connected: "Connected", offline: "Offline",
-    retract: "Retract", reveal: "Reveal to all", template: "Saved template", english: "English", montenegrin: "Montenegrin",
+    retract: "Retract", reveal: "Reveal to all", sendPrivate: "Send privately", template: "Saved template", english: "English", montenegrin: "Montenegrin",
     audience: "Audience", everyone: "Everyone", send: "Send UNKNOWN message",
   },
   me: {
@@ -31,7 +31,7 @@ export const operatorUi = {
     startAuto: "Pokreni poluautomatski", quickDemo: "Brzi demo", pause: "Pauziraj", resume: "Nastavi", next: "Objavi sljedeće", manualReturn: "Vrati ručno",
     begin: "Pokreni incident", enable: "Otvori dosijee", lock: "Zaključaj dosijee", accusations: "Otvori optužbe", truth: "Otkrij istinu",
     sealed: "optužbi je predato", random: "Nasumična dodjela", unassigned: "Nedodijeljeno", connected: "Povezan", offline: "Van mreže",
-    retract: "Povuci", reveal: "Objavi svima", template: "Sačuvani obrazac", english: "Engleski", montenegrin: "Crnogorski",
+    retract: "Povuci", reveal: "Objavi svima", sendPrivate: "Pošalji privatno", template: "Sačuvani obrazac", english: "Engleski", montenegrin: "Crnogorski",
     audience: "Primaoci", everyone: "Svi", send: "Pošalji UNKNOWN poruku",
   },
 } as const;

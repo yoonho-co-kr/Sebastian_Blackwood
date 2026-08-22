@@ -10,7 +10,7 @@ type State = {
   players: { id: string; display_name: string; language: string; connected: boolean }[];
   assignments: { player_id: string; character_id: string }[];
   releases: { evidence_id: string }[];
-  catalog: { id: string; code: string; type: string; order: number; title: { en: string; me: string } }[];
+  catalog: { id: string; code: string; type: string; order: number; targetSlug?: string; title: { en: string; me: string } }[];
   characters: { id: string; name: { en: string; me: string }; role: { en: string; me: string }; optional?: boolean }[];
   accusations: unknown[];
 };
@@ -106,7 +106,7 @@ export function OperatorApp() {
           <button className="btn btn-ghost mb-4" onClick={() => act("randomize", { playerCount: s.game.player_count })}>{t.random}</button>
           <div className="space-y-3">{s.players.map((player) => { const characterId = assigned(player.id); return <div key={player.id} className="border-t rule pt-3 grid grid-cols-[52px_1fr_1.4fr] gap-3 items-center"><ArchivePhoto kind="character" index={portraitIndex[characterId] ?? 7} label={characterId || t.unassigned} className="w-[52px] aspect-[3/4]" /><div><b>{player.display_name}</b><p className="text-xs text-[var(--muted)]">{player.connected ? t.connected : t.offline} · {player.language.toUpperCase()}</p></div><select value={characterId} onChange={(e) => act("assign", { playerId: player.id, characterId: e.target.value })}><option value="">{t.unassigned}</option>{s.characters.filter((character) => !character.optional || s.game.player_count === 7).map((character) => <option key={character.id} value={character.id}>{character.name[lang === "me" ? "me" : "en"]}</option>)}</select></div> })}</div>
         </Panel>
-        <Panel title={t.evidence}><div className="space-y-3">{s.catalog.map((item) => { const live = s.releases.some((release) => release.evidence_id === item.id); return <div key={item.id} className="border-t rule pt-3 grid grid-cols-[72px_1fr_auto] gap-3 items-center"><ArchivePhoto kind="evidence" index={item.order} label={item.title[lang === "me" ? "me" : "en"]} className="w-[72px] aspect-square" /><div><p className="eyebrow">{item.code} · {item.type}</p><b>{item.title[lang === "me" ? "me" : "en"]}</b></div><button className={`btn ${live ? "btn-ghost" : ""}`} onClick={() => act(live ? "retract" : "reveal", { evidenceId: item.id })}>{live ? t.retract : t.reveal}</button></div> })}</div></Panel>
+        <Panel title={t.evidence}><div className="space-y-3">{s.catalog.map((item) => { const live = s.releases.some((release) => release.evidence_id === item.id); return <div key={item.id} className="border-t rule pt-3 grid grid-cols-[72px_1fr_auto] gap-3 items-center"><ArchivePhoto kind="evidence" index={item.order} label={item.title[lang === "me" ? "me" : "en"]} className="w-[72px] aspect-square" /><div><p className="eyebrow">{item.code} · {item.type}</p><b>{item.title[lang === "me" ? "me" : "en"]}</b></div><button className={`btn ${live ? "btn-ghost" : ""}`} onClick={() => act(live ? "retract" : "reveal", { evidenceId: item.id, targetCharacterSlug: item.targetSlug })}>{live ? t.retract : item.targetSlug ? t.sendPrivate : t.reveal}</button></div> })}</div></Panel>
         <Panel title={t.messages}><MessageComposer players={s.players} send={(payload) => act("message", payload)} t={t} /></Panel>
       </div>
     </main>

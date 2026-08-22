@@ -1,7 +1,7 @@
 import type { Localized } from "./types";
 
 export type TimelineEvent =
-  | { key: string; minute: number; demoSecond: number; kind: "evidence"; evidenceId: string }
+  | { key: string; minute: number; demoSecond: number; kind: "evidence"; evidenceId: string; targetSlug?: string }
   | { key: string; minute: number; demoSecond: number; kind: "message"; message: Localized }
   | { key: string; minute: number; demoSecond: number; kind: "status"; status: "active" | "final_accusation" };
 
@@ -18,8 +18,8 @@ export const autoTimeline: TimelineEvent[] = [
   { key: "helena", minute: 68, demoSecond: 33, kind: "message", message: { en: "Helena, how real was Sebastian's heart condition?", me: "Helena, koliko je stvarno bilo Sebastianovo srčano oboljenje?" } },
   { key: "e05", minute: 76, demoSecond: 37, kind: "evidence", evidenceId: "e05" },
   { key: "e06", minute: 88, demoSecond: 41, kind: "evidence", evidenceId: "e06" },
+  { key: "e07", minute: 94, demoSecond: 43, kind: "evidence", evidenceId: "e07", targetSlug: "mara" },
   { key: "e08", minute: 98, demoSecond: 45, kind: "evidence", evidenceId: "e08" },
   { key: "final-warning", minute: 104, demoSecond: 49, kind: "message", message: { en: "Your conclusions will soon be sealed. Decide which facts form one unbroken chain.", me: "Vaši zaključci će uskoro biti zapečaćeni. Odlučite koje činjenice čine neprekinut lanac." } },
   { key: "final", minute: 110, demoSecond: 53, kind: "status", status: "final_accusation" },
 ];
-
