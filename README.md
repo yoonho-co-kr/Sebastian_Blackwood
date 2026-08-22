@@ -15,7 +15,7 @@ Player authorization is enforced in every server endpoint. The browser receives 
 ## Local setup
 
 1. Create a Supabase project.
-2. Run `supabase/migrations/001_blackwood.sql`, then `supabase/seed.sql` in the SQL editor (or use the Supabase CLI migration flow).
+2. Run `supabase/migrations/001_blackwood.sql`, then `supabase/migrations/002_auto_director.sql`, then `supabase/seed.sql` in the SQL editor (or use the Supabase CLI migration flow).
 3. Copy `.env.example` to `.env.local` and fill in the project URL, anon key, service role key, operator PIN, and a long random session secret.
 4. Install and run:
 
@@ -27,6 +27,10 @@ Player authorization is enforced in every server endpoint. The browser receives 
 5. Open `http://localhost:3000/operator`, enter the configured PIN, and create a six- or seven-player game. Players join at `/` using the displayed code. Use separate browser profiles/private windows because each player identity is an HttpOnly cookie.
 
 The `/dev/game` helper is available only outside production. It links to both desks and documents the multi-session test flow. For Vercel, add the same five environment variables and deploy normally.
+
+## Auto Director
+
+The operator can keep full manual control, start a guided 110-minute sequence, or run the same core flow as a 53-second demo. Auto Director persists its clock in the `games` row, so browser refreshes do not reset it. The operator may pause, resume, release the next scheduled event immediately, or return to manual control at any time. Due events are materialized server-side whenever an operator or player refresh/poll occurs.
 
 ## Security note
 
