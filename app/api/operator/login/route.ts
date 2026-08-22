@@ -1,0 +1,2 @@
+import { NextResponse } from "next/server";import { sign } from "@/lib/session";
+export async function POST(req:Request){const {pin}=await req.json();if(!process.env.OPERATOR_PIN||pin!==process.env.OPERATOR_PIN)return NextResponse.json({error:"Invalid operator PIN."},{status:401});const r=NextResponse.json({ok:true});r.cookies.set("blackwood_operator",sign("operator"),{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",path:"/",maxAge:60*60*8});return r}

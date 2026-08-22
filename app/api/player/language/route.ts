@@ -1,0 +1,2 @@
+import { NextResponse } from "next/server";import { player } from "@/lib/auth";import { admin } from "@/lib/supabase/admin";
+export async function POST(req:Request){const p=await player();if(!p)return NextResponse.json({error:"Unauthorized"},{status:401});const {language}=await req.json();await admin().from("players").update({language:language==="me"?"me":"en"}).eq("id",p.id);return NextResponse.json({ok:true})}

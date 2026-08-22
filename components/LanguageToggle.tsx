@@ -1,0 +1,2 @@
+"use client";import type { Lang } from "@/lib/i18n";
+export function LanguageToggle({value,onChange}:{value:Lang,onChange:(l:Lang)=>void}){return <div className="flex border border-[#aaa18f] text-xs font-bold"><button className={`px-3 py-2 ${value==="en"?"bg-[#171714] text-white":""}`} onClick={()=>onChange("en")}>EN</button><button className={`px-3 py-2 ${value==="me"?"bg-[#171714] text-white":""}`} onClick={()=>onChange("me")}>CG</button></div>}
