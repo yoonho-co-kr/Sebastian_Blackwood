@@ -12,6 +12,17 @@ type AutoGame = {
 const dueAt = (event: TimelineEvent, mode: AutoGame["auto_mode"]) =>
   mode === "demo" ? event.demoSecond : event.minute * 60;
 
+const canConsent = (event: TimelineEvent) => event.kind === "evidence" || event.kind === "message";
+
+async function consentCounts(gameId: string, eventKey: string) {
+  const db = admin();
+  const [{ count: votes }, { count: total }] = await Promise.all([
+    db.from("game_events").select("id", { count: "exact", head: true }).eq("game_id", gameId).like("event_type", `consent:${eventKey}:%`),
+    db.from("players").select("id", { count: "exact", head: true }).eq("game_id", gameId),
+  ]);
+  return { votes: votes || 0, total: total || 0 };
+}
+
 async function execute(gameId: string, event: TimelineEvent) {
   const db = admin();
   let error: { message: string } | null = null;
@@ -44,7 +55,17 @@ export async function advanceAuto(gameId: string, forceNext = false) {
   const completed = new Set((markers || []).map((x) => x.event_type.slice(5)));
   const elapsed = game.auto_elapsed_seconds + (game.auto_started_at ? Math.max(0, (Date.now() - new Date(game.auto_started_at).getTime()) / 1000) : 0);
   const pending = autoTimeline.filter((event) => !completed.has(event.key) && !(game.player_count === 6 && event.kind === "evidence" && event.targetSlug));
-  const due = forceNext ? pending.slice(0, 1) : pending.filter((event) => dueAt(event, game.auto_mode) <= elapsed);
+  const due: TimelineEvent[] = [];
+  if (forceNext) due.push(...pending.slice(0, 1));
+  else for (const event of pending) {
+    const scheduled = dueAt(event, game.auto_mode);
+    if (scheduled > elapsed) continue;
+    if (canConsent(event)) {
+      const consent = await consentCounts(gameId, event.key);
+      if (consent.total > 0 && consent.votes >= consent.total) due.push(event);
+      else if (elapsed >= scheduled + 30) due.push(event);
+    } else due.push(event);
+  }
   for (const event of due) {
     const marker = `auto:${event.key}`;
     const { error: claimError } = await db.from("game_events").insert({ game_id: gameId, event_type: marker });
@@ -67,13 +88,38 @@ export async function getAutoProgress(gameId: string) {
   const next = autoTimeline.find((event) => !completed.has(event.key) && !(game.player_count === 6 && event.kind === "evidence" && event.targetSlug));
   if (!next) return { complete: true, paused: !game.auto_started_at, remainingSeconds: 0, nextKind: null, nextKey: null };
   const elapsed = game.auto_elapsed_seconds + (game.auto_started_at ? Math.max(0, (Date.now() - new Date(game.auto_started_at).getTime()) / 1000) : 0);
+  const consent = canConsent(next) ? await consentCounts(gameId, next.key) : { votes: 0, total: 0 };
+  const scheduled = dueAt(next, game.auto_mode);
+  const unanimous = consent.total > 0 && consent.votes >= consent.total;
+  const waitingForConsensus = canConsent(next) && !unanimous && elapsed >= scheduled;
   return {
     complete: false,
     paused: !game.auto_started_at,
-    remainingSeconds: Math.max(0, Math.ceil(dueAt(next, game.auto_mode) - elapsed)),
+    remainingSeconds: unanimous ? 0 : Math.max(0, Math.ceil((waitingForConsensus ? scheduled + 30 : scheduled) - elapsed)),
     nextKind: next.kind,
     nextKey: next.key,
+    votes: consent.votes,
+    total: consent.total,
+    waitingForConsensus,
   };
+}
+
+export async function consentToNext(gameId: string, playerId: string) {
+  const progress = await getAutoProgress(gameId);
+  if (!progress || progress.complete || !progress.nextKey || progress.nextKind === "status") throw new Error("There is no upcoming evidence or message to approve.");
+  const db = admin();
+  const marker = `consent:${progress.nextKey}:${playerId}`;
+  const { error } = await db.from("game_events").insert({ game_id: gameId, event_type: marker });
+  if (error && error.code !== "23505") throw new Error(error.message);
+  const consent = await consentCounts(gameId, progress.nextKey);
+  if (consent.total > 0 && consent.votes >= consent.total) await advanceAuto(gameId, true);
+}
+
+export async function playerAutoProgress(gameId: string, playerId: string) {
+  const progress = await getAutoProgress(gameId);
+  if (!progress || progress.complete || !progress.nextKey) return progress;
+  const { count } = await admin().from("game_events").select("id", { count: "exact", head: true }).eq("game_id", gameId).eq("event_type", `consent:${progress.nextKey}:${playerId}`);
+  return { ...progress, selfVoted: (count || 0) > 0, nextKey: undefined, nextKind: undefined };
 }
 
 export async function setAutoMode(gameId: string, mode: "standard" | "demo") {

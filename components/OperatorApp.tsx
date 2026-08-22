@@ -13,7 +13,7 @@ type State = {
   catalog: { id: string; code: string; type: string; order: number; targetSlug?: string; title: { en: string; me: string } }[];
   characters: { id: string; name: { en: string; me: string }; role: { en: string; me: string }; optional?: boolean }[];
   accusations: unknown[];
-  autoProgress: { complete: boolean; paused: boolean; remainingSeconds: number; nextKind: "evidence" | "message" | "status" | null; nextKey: string | null } | null;
+  autoProgress: { complete: boolean; paused: boolean; remainingSeconds: number; nextKind: "evidence" | "message" | "status" | null; nextKey: string | null; votes?: number; total?: number; waitingForConsensus?: boolean } | null;
 };
 
 const portraitIndex: Record<string, number> = { charlotte: 0, adrian: 1, evelyn: 2, julian: 3, helena: 4, lucien: 5, mara: 6 };
@@ -127,7 +127,7 @@ function AutoCountdown({ progress, running, t }: { progress: NonNullable<State["
   if (progress.complete) return <p className="mt-4 border-y rule py-3 text-sm font-bold">{t.complete}</p>;
   const label = progress.nextKind === "evidence" ? t.eventEvidence : progress.nextKind === "message" ? t.eventMessage : t.eventStatus;
   const minutes = Math.floor(remaining / 60), seconds = remaining % 60;
-  return <div className="mt-4 border-y rule py-3 flex items-end justify-between gap-4"><div><p className="eyebrow">{t.nextEvent}</p><p className="font-bold mt-1">{label}</p></div><time className="font-mono text-2xl tabular-nums">{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}</time></div>;
+  return <div className="mt-4 border-y rule py-3"><div className="flex items-end justify-between gap-4"><div><p className="eyebrow">{t.nextEvent}</p><p className="font-bold mt-1">{label}</p></div><time className="font-mono text-2xl tabular-nums">{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}</time></div>{(progress.total || 0) > 0 && <p className="text-xs mt-2">{progress.votes}/{progress.total} {t.agreement}</p>}{progress.waitingForConsensus && <p className="text-xs text-amber-800 mt-1">{t.grace}</p>}</div>;
 }
 
 function MessageComposer({ players, send, t }: { players: State["players"]; send: (payload: Record<string, unknown>) => void; t: typeof operatorUi[OperatorLang] }) {
