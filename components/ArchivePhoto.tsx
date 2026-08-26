@@ -10,6 +10,14 @@ type Props = {
   className?: string;
 };
 
+const privateEvidencePhotos: Record<number, string> = {
+  9: "/images/private-what-you-moved.webp",
+  10: "/images/private-clean-spring-clip.webp",
+  11: "/images/private-displaced-case.webp",
+  12: "/images/private-cream-legal-tab.webp",
+  13: "/images/private-2255-capsule.webp",
+};
+
 export function ArchivePhoto({ kind, index, label, gender = "male", className = "" }: Props) {
   const [open, setOpen] = useState(false);
   const columns = kind === "character" ? 4 : 3;
@@ -18,11 +26,12 @@ export function ArchivePhoto({ kind, index, label, gender = "male", className = 
   const row = Math.floor(index / columns);
   const x = (column / (columns - 1)) * 100;
   const y = (row / (rows - 1)) * 100;
+  const privatePhoto = kind === "evidence" ? privateEvidencePhotos[index] : undefined;
 
-  const style = {
-    backgroundImage: `url(/images/${kind === "character" ? `blackwood-characters-${gender}.png` : "blackwood-evidence.jpg"})`,
-    backgroundSize: `${columns * 100}% ${rows * 100}%`,
-    backgroundPosition: `${x}% ${y}%`,
+  const style: React.CSSProperties = {
+    backgroundImage: `url(${privatePhoto || `/images/${kind === "character" ? `blackwood-characters-${gender}.png` : "blackwood-evidence.jpg"}`})`,
+    backgroundSize: privatePhoto ? "cover" : `${columns * 100}% ${rows * 100}%`,
+    backgroundPosition: privatePhoto ? "center" : `${x}% ${y}%`,
   };
 
   return <>
