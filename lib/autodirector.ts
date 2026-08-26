@@ -25,7 +25,7 @@ async function consentCounts(gameId: string, eventKey: string) {
   return { votes: votes || 0, total: total || 0 };
 }
 
-async function execute(gameId: string, event: TimelineEvent) {
+async function execute(gameId: string, event: TimelineEvent, allowMissingTarget = false) {
   const db = admin();
   let error: { message: string } | null = null;
   if (event.kind === "evidence") {
@@ -34,6 +34,7 @@ async function execute(gameId: string, event: TimelineEvent) {
       const { data: assignment, error: assignmentError } = await db.from("character_assignments").select("player_id").eq("game_id", gameId).eq("character_id", event.targetSlug).maybeSingle();
       if (assignmentError) throw new Error(assignmentError.message);
       if (!assignment) {
+        if (allowMissingTarget) return;
         throw new Error(`No player is assigned to ${event.targetSlug}.`);
       }
       targetPlayerId = assignment.player_id;
@@ -71,7 +72,7 @@ export async function advanceAuto(gameId: string, forceNext = false) {
     const { error: claimError } = await db.from("game_events").insert({ game_id: gameId, event_type: marker });
     if (claimError) continue;
     try {
-      await execute(gameId, event);
+      await execute(gameId, event, game.auto_mode === "demo");
     } catch (error) {
       await db.from("game_events").delete().eq("game_id", gameId).eq("event_type", marker);
       throw error;
