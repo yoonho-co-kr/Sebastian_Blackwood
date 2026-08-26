@@ -10,7 +10,9 @@ const make=(id:string, role:Localized, motive:Localized, action:Localized, lie:L
     claim:l("You claim your movements were ordinary and that your dispute with Sebastian was settled.","Tvrdite da je vaše kretanje bilo uobičajeno i da je spor sa Sebastianom bio riješen."),
     lie, guilty:evidence, knowledge,
     guard:l("Do not volunteer your private visit to the black case. If confronted with proof, decide how much truth buys you credibility.","Ne otkrivajte dobrovoljno svoj tajni prilazak crnoj torbi. Ako vas suoče sa dokazom, odlučite koliko vam istine može vratiti povjerenje."),
-    objective:l("Protect your reputation, uncover who altered the capsule, and leave the room believed.","Zaštitite svoj ugled, otkrijte ko je izmijenio kapsulu i izađite iz sobe kao osoba kojoj se vjeruje.")
+    objective:id==="adrian"
+      ?l("Keep your part in the capsule alteration hidden, determine whether Sebastian swallowed it, and leave the room believed.","Sakrijte svoju ulogu u izmjeni kapsule, utvrdite da li ju je Sebastian progutao i izađite iz sobe kao osoba kojoj se vjeruje.")
+      :l("Protect your reputation, uncover who altered the capsule, and leave the room believed.","Zaštitite svoj ugled, otkrijte ko je izmijenio kapsulu i izađite iz sobe kao osoba kojoj se vjeruje.")
   }
 });
 export const dossierLabels:Record<DossierKey,Localized>={identity:l("Who You Are","Ko ste vi"),connection:l("Why You Are Close to Charlotte","Zašto ste bliski sa Charlotte"),wanted:l("What You Wanted From Sebastian","Šta ste željeli od Sebastiana"),secret:l("Your Secret","Vaša tajna"),night:l("What Happened That Night","Šta se dogodilo te noći"),claim:l("What You Claim Happened","Šta tvrdite da se dogodilo"),lie:l("What You Are Lying About","O čemu lažete"),guilty:l("What Could Make You Look Guilty","Šta vas može učiniti krivim"),knowledge:l("What You Know About Someone Else","Šta znate o drugome"),guard:l("What You Should Not Reveal Easily","Šta ne treba lako da otkrijete"),objective:l("Personal Objective","Lični cilj")};

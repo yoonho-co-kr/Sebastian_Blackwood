@@ -2,14 +2,16 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { admin } from "@/lib/supabase/admin";
 import { sign } from "@/lib/session";
+import { asGender,normalizePlayerName,randomPortraitIndex } from "@/lib/player-profile";
 
 const makeCode = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 
 export async function POST(request: Request) {
   try {
-    const { name, language, playerCount } = await request.json();
-    const displayName = String(name || "").trim().slice(0, 40);
+    const { name, gender, language, playerCount } = await request.json();
+    const displayName = normalizePlayerName(name),selectedGender=asGender(gender);
     if (!displayName) return NextResponse.json({ error: "Enter your name." }, { status: 400 });
+    if (!selectedGender) return NextResponse.json({ error: "Select your gender." }, { status: 400 });
     const db = admin();
     let joinCode = makeCode();
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -21,7 +23,7 @@ export async function POST(request: Request) {
     const { data: game, error: gameError } = await db.from("games").insert({ join_code: joinCode, status: "lobby", player_count: scenarioMode, scenario_mode: scenarioMode }).select("id,join_code").single();
     if (gameError) throw gameError;
     const token = randomUUID();
-    const { data: player, error: playerError } = await db.from("players").insert({ game_id: game.id, display_name: displayName, session_token: token, language: language === "me" ? "me" : "en", connected: true, is_host: true }).select("id").single();
+    const { data: player, error: playerError } = await db.from("players").insert({ game_id: game.id, display_name: displayName, gender:selectedGender, portrait_index:randomPortraitIndex(), session_token: token, language: language === "me" ? "me" : "en", connected: true, is_host: true }).select("id").single();
     if (playerError) {
       await db.from("games").delete().eq("id", game.id);
       throw playerError;

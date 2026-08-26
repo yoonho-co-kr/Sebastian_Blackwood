@@ -7,7 +7,7 @@ import { operatorUi, type OperatorLang } from "@/lib/operator-i18n";
 
 type State = {
   game: { id: string; join_code: string; status: string; player_count: number; scenario_mode: 5 | 6 | 7; characters_enabled: boolean; auto_mode: "manual" | "standard" | "demo"; auto_started_at: string | null; auto_elapsed_seconds: number };
-  players: { id: string; display_name: string; language: string; connected: boolean }[];
+  players: { id: string; display_name: string; gender: "male" | "female" | null; portrait_index: number | null; language: string; connected: boolean }[];
   assignments: { player_id: string; character_id: string }[];
   releases: { evidence_id: string }[];
   catalog: { id: string; code: string; type: string; order: number; targetSlug?: string; title: { en: string; me: string } }[];
@@ -16,7 +16,6 @@ type State = {
   autoProgress: { complete: boolean; paused: boolean; remainingSeconds: number; nextKind: "evidence" | "message" | "status" | null; nextKey: string | null; votes?: number; total?: number; waitingForConsensus?: boolean } | null;
 };
 
-const portraitIndex: Record<string, number> = { charlotte: 0, adrian: 1, evelyn: 2, julian: 3, helena: 4, lucien: 5, mara: 6 };
 
 export function OperatorApp() {
   const [lang, setLang] = useState<OperatorLang>("ko");
@@ -112,7 +111,7 @@ export function OperatorApp() {
         </Panel>
         <Panel title={`${t.players} · ${connectedCount}/${s.game.player_count}`}>
           <button className="btn btn-ghost mb-4" onClick={() => act("randomize", { playerCount: s.game.player_count })}>{t.random}</button>
-          <div className="space-y-3">{s.players.map((player) => { const characterId = assigned(player.id); return <div key={player.id} className="border-t rule pt-3 grid grid-cols-[52px_1fr] sm:grid-cols-[52px_1fr_1.5fr] gap-3 items-center"><ArchivePhoto kind="character" index={portraitIndex[characterId] ?? 7} label={characterId || t.unassigned} className="w-[52px] aspect-[3/4]" /><div><b>{player.display_name}</b><p className="text-xs text-[var(--muted)]">{player.connected ? t.connected : t.offline} · {player.language.toUpperCase()}</p></div><div className="col-span-2 sm:col-span-1 flex gap-2"><select value={characterId} onChange={(e) => act("assign", { playerId: player.id, characterId: e.target.value })}><option value="">{t.unassigned}</option>{s.characters.filter((character) => !character.optional || s.game.player_count === 7).map((character) => <option key={character.id} value={character.id}>{character.name[lang === "me" ? "me" : "en"]}</option>)}</select>{player.connected && <button className="btn btn-ghost shrink-0" onClick={() => confirm(`${player.display_name}: ${t.disconnect}?`) && act("disconnect_player", { playerId: player.id })}>{t.disconnect}</button>}</div></div> })}</div>
+          <div className="space-y-3">{s.players.map((player) => { const characterId = assigned(player.id); return <div key={player.id} className="border-t rule pt-3 grid grid-cols-[52px_1fr] sm:grid-cols-[52px_1fr_1.5fr] gap-3 items-center"><ArchivePhoto kind="character" gender={player.gender==="female"?"female":"male"} index={player.portrait_index??0} label={player.display_name} className="w-[52px] aspect-square" /><div><b>{player.display_name}</b><p className="text-xs text-[var(--muted)]">{player.connected ? t.connected : t.offline} · {player.language.toUpperCase()}</p></div><div className="col-span-2 sm:col-span-1 flex gap-2"><select value={characterId} onChange={(e) => act("assign", { playerId: player.id, characterId: e.target.value })}><option value="">{t.unassigned}</option>{s.characters.filter((character) => !character.optional || s.game.player_count === 7).map((character) => <option key={character.id} value={character.id}>{character.name[lang === "me" ? "me" : "en"]}</option>)}</select>{player.connected && <button className="btn btn-ghost shrink-0" onClick={() => confirm(`${player.display_name}: ${t.disconnect}?`) && act("disconnect_player", { playerId: player.id })}>{t.disconnect}</button>}</div></div> })}</div>
         </Panel>
         <Panel title={t.evidence}><div className="space-y-3">{s.catalog.map((item) => { const live = s.releases.some((release) => release.evidence_id === item.id); return <div key={item.id} className="border-t rule pt-3 grid grid-cols-[72px_1fr_auto] gap-3 items-center"><ArchivePhoto kind="evidence" index={item.order} label={item.title[lang === "me" ? "me" : "en"]} className="w-[72px] aspect-square" /><div><p className="eyebrow">{item.code} · {item.type}</p><b>{item.title[lang === "me" ? "me" : "en"]}</b></div><button className={`btn ${live ? "btn-ghost" : ""}`} onClick={() => act(live ? "retract" : "reveal", { evidenceId: item.id, targetCharacterSlug: item.targetSlug })}>{live ? t.retract : item.targetSlug ? t.sendPrivate : t.reveal}</button></div> })}</div></Panel>
         <Panel title={t.messages}><MessageComposer players={s.players} send={(payload) => act("message", payload)} t={t} /></Panel>

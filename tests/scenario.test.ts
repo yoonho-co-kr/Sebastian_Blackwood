@@ -16,6 +16,15 @@ assert.equal(scenarioEvidence(5).filter(item=>/^e0[0-8]$/.test(item.id)).length,
 assert.equal(scenarioEvidence(5).filter(item=>item.type==="PRIVATE").length,5,"five private late revelations");
 assert.equal(castIds[6].includes("mara"),false,"Mara excluded from six-player mode");
 assert.equal(castIds[7].includes("mara"),true,"Mara included only in seven-player mode");
+assert.doesNotMatch(JSON.stringify(scenarioSolution(6)),/mara/i,"six-player solution must not depend on absent Mara");
+assert.match(scenarioSolution(7).en.body,/Mara's photograph/,"seven-player solution may use Mara's private photograph");
+for(const mode of [5,6,7] as const){
+ const adrian=scenarioCharacters(mode).find(character=>character.id==="adrian")!;
+ assert.doesNotMatch(adrian.sections.objective.en,/uncover who altered/i,`${mode}-player Adrian objective acknowledges his own action`);
+}
+const fiveAdrian=scenarioCharacters(5).find(character=>character.id==="adrian")!;
+assert.match(fiveAdrian.sections.guilty.en,/cream laid legal tabs/i,"five-player Adrian dossier matches the cream laid-paper evidence");
+assert.doesNotMatch(fiveAdrian.sections.guilty.en,/blue cotton fibers/i,"five-player Adrian dossier does not leak the six/seven-player fiber clue");
 const fivePlayers=Array.from({length:5},(_,index)=>`p${index+1}`),fiveAssignments=castIds[5].map((character_id,index)=>({player_id:fivePlayers[index],character_id}));
 assert.doesNotThrow(()=>validateRoster(5,fivePlayers,fiveAssignments),"five players with unique required roles can start");
 assert.throws(()=>validateRoster(5,fivePlayers.slice(0,4),fiveAssignments.slice(0,4)),/5 connected players/,"four players cannot start");
