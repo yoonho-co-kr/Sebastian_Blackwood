@@ -120,7 +120,27 @@ export async function playerAutoProgress(gameId: string, playerId: string) {
   const progress = await getAutoProgress(gameId);
   if (!progress || progress.complete || !progress.nextKey) return progress;
   const { count } = await admin().from("game_events").select("id", { count: "exact", head: true }).eq("game_id", gameId).eq("event_type", `consent:${progress.nextKey}:${playerId}`);
-  return { ...progress, selfVoted: (count || 0) > 0, nextKey: undefined, nextKind: undefined };
+  return { ...progress, selfVoted: (count || 0) > 0, nextKey: undefined };
+}
+
+export async function finalizeAccusationsIfReady(gameId: string) {
+  const db = admin();
+  const { data: game } = await db.from("games").select("status,solution_revealed").eq("id", gameId).single();
+  if (!game || game.status !== "final_accusation" || game.solution_revealed) return false;
+  const [{ data: players }, { data: accusations }, { data: finalMarker }] = await Promise.all([
+    db.from("players").select("id").eq("game_id", gameId).eq("connected", true),
+    db.from("accusations").select("player_id").eq("game_id", gameId),
+    db.from("game_events").select("created_at").eq("game_id", gameId).eq("event_type", "auto:final").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const submitted = new Set((accusations || []).map((entry) => entry.player_id));
+  const connected = players || [];
+  const everyoneSubmitted = connected.length > 0 && connected.every((entry) => submitted.has(entry.id));
+  const timedOut = !!finalMarker?.created_at && Date.now() - new Date(finalMarker.created_at).getTime() >= 5 * 60 * 1000;
+  if (!everyoneSubmitted && !timedOut) return false;
+  const { error } = await db.from("games").update({ status: "completed", solution_revealed: true, auto_mode: "manual", auto_started_at: null }).eq("id", gameId).eq("status", "final_accusation");
+  if (error) throw new Error(error.message);
+  await db.from("game_events").insert({ game_id: gameId, event_type: "solution:auto" });
+  return true;
 }
 
 export async function setAutoMode(gameId: string, mode: "standard" | "demo") {
