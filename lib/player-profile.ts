@@ -8,6 +8,11 @@ export function normalizePlayerName(value:unknown){
 
 export function asGender(value:unknown):Gender|null{return value==="male"||value==="female"?value:null}
 export function randomPortraitIndex(){return Math.floor(Math.random()*7)}
+export function errorMessage(error:unknown,fallback:string){
+ if(error instanceof Error&&error.message)return error.message;
+ if(error&&typeof error==="object"&&"message" in error&&typeof error.message==="string"&&error.message)return error.message;
+ return fallback;
+}
 
 const canonicalNames:Record<string,string[]>={
  charlotte:["Charlotte Blackwood","Charlotte"],adrian:["Adrian Voss","Adrian"],evelyn:["Evelyn Vale","Evelyn"],

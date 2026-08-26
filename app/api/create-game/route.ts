@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { admin } from "@/lib/supabase/admin";
 import { sign } from "@/lib/session";
-import { asGender,normalizePlayerName,randomPortraitIndex } from "@/lib/player-profile";
+import { asGender,errorMessage,normalizePlayerName,randomPortraitIndex } from "@/lib/player-profile";
 
 const makeCode = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 
@@ -32,6 +32,8 @@ export async function POST(request: Request) {
     response.cookies.set("blackwood_player", sign(`${player.id}:${token}`), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 8 });
     return response;
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to create game." }, { status: 500 });
+    const message=errorMessage(error,"Unable to create game.");
+    console.error("create-game failed",error);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

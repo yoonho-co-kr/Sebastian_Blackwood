@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { admin } from "@/lib/supabase/admin";
-import { asGender,normalizePlayerName,randomPortraitIndex } from "@/lib/player-profile";
+import { asGender,errorMessage,normalizePlayerName,randomPortraitIndex } from "@/lib/player-profile";
 import { sign } from "@/lib/session";
 
 export async function POST(req:Request){
@@ -19,5 +19,5 @@ export async function POST(req:Request){
   const res=NextResponse.json({ok:true});
   res.cookies.set("blackwood_player",sign(`${p.id}:${token}`),{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:60*60*8});
   return res;
- }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to join."},{status:500})}
+ }catch(e){const message=errorMessage(e,"Unable to join.");console.error("join-game failed",e);return NextResponse.json({error:message},{status:500})}
 }
