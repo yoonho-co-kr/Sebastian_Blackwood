@@ -17,7 +17,7 @@ export async function POST(req:Request){
   const token=randomUUID(),{data:p,error}=await db.from("players").insert({game_id:g.id,display_name:displayName,gender:selectedGender,portrait_index:randomPortraitIndex(),session_token:token,language:language==="me"?"me":"en",connected:true}).select("id").single();
   if(error)throw error;
   const res=NextResponse.json({ok:true});
-  res.cookies.set("blackwood_player",sign(`${p.id}:${token}`),{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:60*60*8});
+  res.cookies.set("blackwood_player",sign(`${p.id}:${token}`),{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:60*60*24});
   return res;
  }catch(e){const message=errorMessage(e,"Unable to join.");console.error("join-game failed",e);return NextResponse.json({error:message},{status:500})}
 }

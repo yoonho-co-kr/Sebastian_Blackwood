@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       throw playerError;
     }
     const response = NextResponse.json({ ok: true, code: game.join_code });
-    response.cookies.set("blackwood_player", sign(`${player.id}:${token}`), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 8 });
+    response.cookies.set("blackwood_player", sign(`${player.id}:${token}`), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 });
     return response;
   } catch (error) {
     const message=errorMessage(error,"Unable to create game.");
