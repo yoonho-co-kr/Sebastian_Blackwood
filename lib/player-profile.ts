@@ -15,8 +15,13 @@ export function errorMessage(error:unknown,fallback:string){
 }
 
 const canonicalNames:Record<string,string[]>={
- charlotte:["Charlotte Blackwood","Charlotte"],adrian:["Adrian Voss","Adrian"],evelyn:["Evelyn Vale","Evelyn"],
- julian:["Julian Cross","Julian"],helena:["Dr. Helena Moreau","Dr Helena Moreau","Helena"],lucien:["Lucien Hart","Lucien"],mara:["Mara Bell","Mara"],
+ charlotte:["Charlotte Blackwood","Charlotteinog","Charlotteini","Charlottein","Charlotte"],
+ adrian:["Adrian Voss","Adrianovih","Adrianovog","Adrianova","Adrianove","Adrianovi","Adrianov","Adrianu","Adriana","Adrian"],
+ evelyn:["Evelyn Vale","Evelyninog","Evelynina","Evelynin","Evelyn"],
+ julian:["Julian Cross","Julianova","Julianove","Julianov","Julianu","Juliana","Julian"],
+ helena:["Dr. Helena Moreau","Dr Helena Moreau","Helenini","Helenina","Helenino","Helenu","Helena"],
+ lucien:["Lucien Hart","Lucienovim","Lucienova","Lucienove","Lucienov","Lucienu","Luciena","Lucien"],
+ mara:["Mara Bell","Marina","Marinu","Mari","Mare","Mara"],
 };
 
 function replaceText(text:string,names:Record<string,string>){

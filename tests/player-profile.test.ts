@@ -1,4 +1,5 @@
-import { scenarioCharacters,scenarioEvidence,scenarioSolution } from "../content/blackwood/scenario";
+import { dossierLabels } from "../content/blackwood/characters";
+import { scenarioCharacters,scenarioEvidence,scenarioSolution,scenarioTimeline } from "../content/blackwood/scenario";
 import { asGender,errorMessage,normalizePlayerName,personalize,personalizeCharacter,personalizeEvidence,randomPortraitIndex } from "../lib/player-profile";
 
 function check(value:unknown,message:string):asserts value{if(!value)throw new Error(message)}
@@ -14,8 +15,10 @@ for(const mode of [5,6,7] as const){
  const characters=scenarioCharacters(mode).map(character=>personalizeCharacter(character,names[character.id as keyof typeof names],names));
  const evidence=scenarioEvidence(mode).map(item=>personalizeEvidence(item,names));
  const solution=personalize(scenarioSolution(mode),names);
- const payload=JSON.stringify({characters,evidence,solution});
+ const labels=personalize(dossierLabels,names);
+ const messages=scenarioTimeline(mode).filter(event=>event.kind==="message").map(event=>personalize(event.message,names));
+ const payload=JSON.stringify({characters,evidence,solution,labels,messages});
  for(const character of characters)check(character.name.en===names[character.id as keyof typeof names],`${mode}-player character uses the entrant's name`);
- for(const canonical of ["Charlotte Blackwood","Adrian Voss","Evelyn Vale","Julian Cross","Dr. Helena Moreau","Lucien Hart","Mara Bell"])check(!payload.includes(canonical),`${mode}-player personalized payload leaks ${canonical}`);
+ for(const canonical of ["Charlotte Blackwood","Charlotte","Adrian Voss","Adrian","Adriana","Adrianu","Evelyn Vale","Evelyn","Julian Cross","Julian","Juliana","Julianu","Dr. Helena Moreau","Helena","Helenu","Lucien Hart","Lucien","Luciena","Lucienu","Mara Bell","Mara","Marina"])check(!payload.includes(canonical),`${mode}-player personalized payload leaks ${canonical}`);
 }
 console.log("Player profile and personalized-story checks passed.");
